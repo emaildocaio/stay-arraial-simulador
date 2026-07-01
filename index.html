@@ -75,7 +75,7 @@ body{font-family:Inter,system-ui,sans-serif;color:var(--ocean);background:#EAF7F
 <script>
 const API="https://zoqrmshnysdfxhcoulql.supabase.co/functions/v1/sim-publico";
 const KEY="sb_publishable_Fh4fWVJ-edJGKzyNU8YsnQ_b2qBqhAa";
-let profile=null, history=[], link="";
+let profile=null, history=[], link="", userMsgs=0, chatLocked=false;
 const H=()=>({apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"});
 const nowt=()=>{const d=new Date();return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)};
 const esc=s=>(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
@@ -109,17 +109,20 @@ function startChat(p){
   bubble("bot",hi); history.push({role:"assistant",content:hi}); document.getElementById("msg").focus();
 }
 const sendBtn=document.getElementById("send"),msgEl=document.getElementById("msg");
+function lockChat(){ chatLocked=true; msgEl.disabled=true; sendBtn.disabled=true; msgEl.placeholder="Limite do teste atingido — chama no WhatsApp 🙂"; document.getElementById("lead").style.display="block"; }
 async function send(){
-  const t=msgEl.value.trim(); if(!t||!profile)return;
-  msgEl.value=""; bubble("me",t); history.push({role:"user",content:t});
+  const t=msgEl.value.trim(); if(!t||!profile||chatLocked)return;
+  if(userMsgs>=10){ lockChat(); return; }
+  msgEl.value=""; bubble("me",t); history.push({role:"user",content:t}); userMsgs++;
   const ty=typing(); sendBtn.disabled=true;
   try{
-    const r=await fetch(API,{method:"POST",headers:H(),body:JSON.stringify({action:"chat",profile,history,message:t})});
+    const r=await fetch(API,{method:"POST",headers:H(),body:JSON.stringify({action:"chat",url:link,profile,history,message:t})});
     const d=await r.json(); ty.remove();
     bubble("bot",d.reply||"..."); history.push({role:"assistant",content:d.reply||""});
     if(d.alert)alertBubble(d.alert.label,d.alert.resumo);
+    if(d.limited||userMsgs>=10) lockChat();
   }catch(e){ty.remove();bubble("bot","Opa, falhou aqui. Tenta de novo?");}
-  finally{sendBtn.disabled=false;msgEl.focus();}
+  finally{ if(!chatLocked){sendBtn.disabled=false;msgEl.focus();} }
 }
 goBtn.onclick=ingest; urlEl.addEventListener("keydown",e=>{if(e.key==="Enter")ingest()});
 sendBtn.onclick=send; msgEl.addEventListener("keydown",e=>{if(e.key==="Enter")send()});
