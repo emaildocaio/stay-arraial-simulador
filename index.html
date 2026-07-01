@@ -32,6 +32,16 @@ body{font-family:Inter,system-ui,sans-serif;color:var(--ocean);background:#EAF7F
 .btn:hover{background:var(--wad)}.btn:disabled{opacity:.55;cursor:default}
 .err{color:#b4232a;font-size:12.5px;margin-top:8px;display:none}
 .ex{font-size:11.5px;color:var(--mut);margin-top:10px}
+.fields{display:flex;flex-direction:column;gap:8px}
+.fields input{width:100%;padding:13px 14px;border:1.5px solid #d7e3dc;border-radius:11px;font-size:14px;font-family:Inter;outline:none}
+.fields input:focus{border-color:var(--wa);box-shadow:0 0 0 3px rgba(37,211,102,.15)}
+.fields .btn{width:100%}
+.esc{align-self:stretch;margin:6px 0;background:#e7f7ee;border:1px solid #b8e6cc;border-left:4px solid var(--wa);border-radius:12px;padding:11px 13px}
+.esc-h{font-family:Outfit;font-weight:700;font-size:13.5px;color:var(--teal);margin-bottom:5px}
+.esc-b{font-size:12px;color:var(--mut)}
+.esc-m{font-size:13px;color:var(--ocean);background:#fff;border-radius:8px;padding:8px 10px;margin:6px 0;border:1px solid #d7ebe1;line-height:1.4}
+.esc-f{font-size:11.5px;color:var(--mut)}
+.esc-f span{color:#9aa6a1}
 .card{display:none;margin-top:16px;border:1px solid #e3eee8;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 4px 16px rgba(7,94,84,.08)}
 .card img{width:100%;height:150px;object-fit:cover;display:block;background:#cfe3da}
 .card .cb{padding:12px 14px}.card h3{font-family:Outfit;font-size:15px;margin-bottom:4px}
@@ -61,9 +71,13 @@ body{font-family:Inter,system-ui,sans-serif;color:var(--ocean);background:#EAF7F
 <div class="intro" id="intro">
 <div id="pitch">
 <h2>Veja o agente responder sobre o SEU imóvel</h2>
-<p>Cole o link do seu anúncio (Airbnb ou Booking). O agente lê o anúncio em segundos e passa a responder como se fosse você — e avisa o anfitrião quando precisa de ação.</p>
-<div class="linkrow"><input id="url" type="url" placeholder="https://www.airbnb.com.br/rooms/..." autocomplete="off"/><button class="btn" id="go">Ativar agente</button></div>
-<div class="err" id="err"></div><div class="ex">Funciona com Airbnb e Booking. Nada é enviado por WhatsApp — é só um teste.</div>
+<p>Cole o link do seu anúncio e o seu WhatsApp. O agente lê o anúncio, responde como se fosse você — e, se surgir um problema, avisa você no WhatsApp na hora (aqui é só simulação).</p>
+<div class="fields">
+<input id="url" type="url" placeholder="Link do anúncio (Airbnb ou Booking)" autocomplete="off"/>
+<input id="tel" type="tel" placeholder="Seu WhatsApp com DDD (ex.: 21 99999-8888)" autocomplete="off"/>
+<button class="btn" id="go">Ativar agente</button>
+</div>
+<div class="err" id="err"></div><div class="ex">Nada é enviado por WhatsApp — é só um teste.</div>
 </div>
 <div class="card" id="card"><img id="cimg" alt=""/><div class="cb"><h3 id="ctit"></h3><div class="meta" id="cmeta"></div><div class="tags" id="ctags"></div></div></div>
 </div>
@@ -75,23 +89,24 @@ body{font-family:Inter,system-ui,sans-serif;color:var(--ocean);background:#EAF7F
 <script>
 const API="https://zoqrmshnysdfxhcoulql.supabase.co/functions/v1/sim-publico";
 const KEY="sb_publishable_Fh4fWVJ-edJGKzyNU8YsnQ_b2qBqhAa";
-let profile=null, history=[], link="", userMsgs=0, chatLocked=false;
+let profile=null, history=[], link="", phone="", userMsgs=0, chatLocked=false;
 const H=()=>({apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"});
 const nowt=()=>{const d=new Date();return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)};
 const esc=s=>(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 const chat=document.getElementById("chat");
 function bubble(who,txt){const b=document.createElement("div");b.className="msg "+who;b.innerHTML=esc(txt).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")+'<span class="t">'+nowt()+'</span>';chat.appendChild(b);chat.scrollTop=chat.scrollHeight;return b}
-function alertBubble(label,resumo){const a=document.createElement("div");a.className="alert";a.innerHTML="🔔 "+esc(label)+(resumo?' · “'+esc(resumo)+'”':"");chat.appendChild(a);chat.scrollTop=chat.scrollHeight}
+function escCard(mensagem){const div=document.createElement("div");div.className="esc";const alvo=phone?('seu WhatsApp <b>'+esc(phone)+'</b>'):'o responsável';div.innerHTML='<div class="esc-h">🔔 Pronto — avisamos o responsável!</div><div class="esc-b">Mensagem enviada para '+alvo+':</div><div class="esc-m">'+esc(mensagem)+'</div><div class="esc-f">Ele entra em contato em poucos minutos pra resolver. <span>(No teste não enviamos de verdade — é só a simulação.)</span></div>';chat.appendChild(div);chat.scrollTop=chat.scrollHeight}
 function typing(){const t=document.createElement("div");t.className="typing";t.textContent="digitando...";chat.appendChild(t);chat.scrollTop=chat.scrollHeight;return t}
-const goBtn=document.getElementById("go"),urlEl=document.getElementById("url"),errEl=document.getElementById("err");
+const goBtn=document.getElementById("go"),urlEl=document.getElementById("url"),telEl=document.getElementById("tel"),errEl=document.getElementById("err");
 async function ingest(){
   const u=urlEl.value.trim(); if(!u){urlEl.focus();return}
+  const p=(telEl.value||"").trim(); if(p.replace(/\D/g,"").length<10){ errEl.textContent="Coloca teu WhatsApp com DDD pra ver o alerta chegando 🙂"; errEl.style.display="block"; telEl.focus(); return; }
   errEl.style.display="none"; goBtn.disabled=true; goBtn.textContent="Lendo...";
   try{
     const r=await fetch(API,{method:"POST",headers:H(),body:JSON.stringify({action:"ingest",url:u})});
     const d=await r.json();
     if(d.error){errEl.textContent=d.error;errEl.style.display="block";goBtn.disabled=false;goBtn.textContent="Ativar agente";return}
-    profile=d.profile; link=u; showCard(profile); startChat(profile);
+    profile=d.profile; link=u; phone=p; document.getElementById("ltel").value=p; showCard(profile); startChat(profile);
   }catch(e){errEl.textContent="Erro ao ler o anúncio. Tenta de novo.";errEl.style.display="block";goBtn.disabled=false;goBtn.textContent="Ativar agente";}
 }
 function showCard(p){
@@ -119,7 +134,7 @@ async function send(){
     const r=await fetch(API,{method:"POST",headers:H(),body:JSON.stringify({action:"chat",url:link,profile,history,message:t})});
     const d=await r.json(); ty.remove();
     bubble("bot",d.reply||"..."); history.push({role:"assistant",content:d.reply||""});
-    if(d.alert)alertBubble(d.alert.label,d.alert.resumo);
+    if(d.alert)escCard(d.alert.mensagem||d.alert.resumo);
     if(d.limited||userMsgs>=10) lockChat();
   }catch(e){ty.remove();bubble("bot","Opa, falhou aqui. Tenta de novo?");}
   finally{ if(!chatLocked){sendBtn.disabled=false;msgEl.focus();} }
