@@ -1,0 +1,132 @@
+<!doctype html>
+<!-- ============================================================
+     STAY ARRAIAL — Simulador do Agente (FRONTEND standalone)
+     Hospede este arquivo no destino do {{URL_DA_DEMO}} (Vercel/Netlify/
+     Cloudflare Pages/qualquer host que sirva text/html). Ele conversa
+     com a Edge Function (brain/API) via fetch. Pode ser embedado por
+     <iframe> no bloco 04 da landing.
+     Backend (API): https://zoqrmshnysdfxhcoulql.supabase.co/functions/v1/sim-publico
+     ============================================================ -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Simulador do Agente — Stay Arraial</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--ocean:#0C3547;--teal:#075E54;--wa:#25D366;--wad:#1EBE5D;--bub:#D9FDD3;--chat:#ECE5DD;--coral:#F97316;--mut:#5E7079}
+html,body{height:100%}
+body{font-family:Inter,system-ui,sans-serif;color:var(--ocean);background:#EAF7F0;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.wrap{max-width:560px;width:100%;margin:0 auto;display:flex;flex-direction:column;height:100%;background:#fff;box-shadow:0 0 40px rgba(7,94,84,.12)}
+.top{background:var(--teal);color:#fff;display:flex;align-items:center;gap:10px;padding:12px 16px;flex-shrink:0}
+.ava{width:38px;height:38px;border-radius:50%;background:var(--wa);display:flex;align-items:center;justify-content:center;font-family:Outfit;font-weight:700;font-size:14px}
+.top b{font-family:Outfit;font-size:15px;display:block}.top span{font-size:11.5px;color:rgba(255,255,255,.75)}
+.intro{padding:22px 18px;overflow-y:auto}
+.intro h2{font-family:Outfit;font-size:20px;color:var(--ocean);margin-bottom:6px}
+.intro p{font-size:13.5px;color:var(--mut);line-height:1.55;margin-bottom:14px}
+.linkrow{display:flex;gap:8px}
+.linkrow input{flex:1;min-width:0;padding:13px 14px;border:1.5px solid #d7e3dc;border-radius:11px;font-size:14px;font-family:Inter;outline:none}
+.linkrow input:focus{border-color:var(--wa);box-shadow:0 0 0 3px rgba(37,211,102,.15)}
+.btn{background:var(--wa);color:#fff;border:0;border-radius:11px;padding:13px 18px;font-family:Outfit;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;transition:all .2s}
+.btn:hover{background:var(--wad)}.btn:disabled{opacity:.55;cursor:default}
+.err{color:#b4232a;font-size:12.5px;margin-top:8px;display:none}
+.ex{font-size:11.5px;color:var(--mut);margin-top:10px}
+.card{display:none;margin-top:16px;border:1px solid #e3eee8;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 4px 16px rgba(7,94,84,.08)}
+.card img{width:100%;height:150px;object-fit:cover;display:block;background:#cfe3da}
+.card .cb{padding:12px 14px}.card h3{font-family:Outfit;font-size:15px;margin-bottom:4px}
+.card .meta{font-size:12px;color:var(--mut);margin-bottom:8px}
+.tags{display:flex;flex-wrap:wrap;gap:5px}.tag{font-size:10.5px;background:#eef6f1;color:var(--teal);border:1px solid #d7ebe1;border-radius:20px;padding:3px 9px}
+.stage2{display:none;flex:1;min-height:0;flex-direction:column}
+.chat{flex:1;overflow-y:auto;padding:14px 12px;background:var(--chat);display:flex;flex-direction:column;gap:8px}
+.msg{max-width:82%;padding:8px 11px 6px;border-radius:11px;font-size:14px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word;box-shadow:0 1px 1px rgba(0,0,0,.06)}
+.msg.bot{align-self:flex-start;background:#fff;border-top-left-radius:3px}
+.msg.me{align-self:flex-end;background:var(--bub);border-top-right-radius:3px}
+.t{display:block;text-align:right;font-size:9.5px;color:#7d8a85;margin-top:2px}
+.alert{align-self:center;max-width:92%;background:rgba(7,94,84,.10);border:1px solid rgba(7,94,84,.2);color:var(--teal);border-radius:10px;padding:7px 11px;font-size:11.5px;font-weight:600;text-align:center}
+.typing{align-self:flex-start;background:#fff;border-radius:11px;padding:9px 13px;font-size:13px;color:var(--mut);font-style:italic}
+.foot{display:flex;gap:8px;padding:10px;background:#f0f3f2;border-top:1px solid #e0e6e3;flex-shrink:0}
+.foot input{flex:1;border:1px solid #d7e3dc;border-radius:20px;padding:11px 15px;font-size:14px;font-family:Inter;outline:none}
+.foot input:focus{border-color:var(--wa)}
+.send{width:44px;height:44px;border-radius:50%;background:var(--wa);color:#fff;border:0;font-size:17px;cursor:pointer;flex-shrink:0}
+.cta{flex-shrink:0;background:var(--ocean);color:#fff;text-align:center;padding:11px;font-size:13px;cursor:pointer;font-family:Outfit;font-weight:600}
+.cta:hover{background:#0a2a38}
+.lead{display:none;flex-shrink:0;background:var(--ocean);padding:14px 16px}
+.lead input{width:100%;padding:11px 13px;border:0;border-radius:9px;font-size:14px;margin-bottom:8px;font-family:Inter}
+.lead .btn{width:100%}.lead .ok{color:#9fe9c4;font-size:13px;text-align:center;display:none;padding:6px}
+.lead .lt{color:#fff;font-family:Outfit;font-weight:600;font-size:14px;margin-bottom:10px;text-align:center}
+</style></head>
+<body><div class="wrap">
+<div class="top"><div class="ava">SA</div><div><b>Agente Stay Arraial</b><span id="sub">online · cole seu anúncio pra começar</span></div></div>
+<div class="intro" id="intro">
+<h2>Veja o agente responder sobre o SEU imóvel</h2>
+<p>Cole o link do seu anúncio (Airbnb ou Booking). O agente lê o anúncio em segundos e passa a responder como se fosse você — e avisa o anfitrião quando precisa de ação.</p>
+<div class="linkrow"><input id="url" type="url" placeholder="https://www.airbnb.com.br/rooms/..." autocomplete="off"/><button class="btn" id="go">Ativar agente</button></div>
+<div class="err" id="err"></div><div class="ex">Funciona com Airbnb e Booking. Nada é enviado por WhatsApp — é só um teste.</div>
+<div class="card" id="card"><img id="cimg" alt=""/><div class="cb"><h3 id="ctit"></h3><div class="meta" id="cmeta"></div><div class="tags" id="ctags"></div></div></div>
+</div>
+<div class="stage2" id="stage2"><div class="chat" id="chat"></div>
+<div class="cta" id="ctaBtn">★ Quero esse agente no meu WhatsApp</div>
+<div class="lead" id="lead"><div class="lt">Deixa teu contato que a Stay Arraial fala com você</div><input id="lnome" placeholder="Seu nome"/><input id="ltel" placeholder="WhatsApp (com DDD)"/><button class="btn" id="lsend">Enviar</button><div class="ok" id="lok">✓ Recebemos! Em breve a gente fala com você.</div></div>
+<div class="foot"><input id="msg" placeholder="Escreva como se fosse o hóspede..." autocomplete="off"/><button class="send" id="send">➤</button></div>
+</div></div>
+<script>
+const API="https://zoqrmshnysdfxhcoulql.supabase.co/functions/v1/sim-publico";
+const KEY="sb_publishable_Fh4fWVJ-edJGKzyNU8YsnQ_b2qBqhAa";
+let profile=null, history=[], link="";
+const H=()=>({apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"});
+const nowt=()=>{const d=new Date();return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)};
+const esc=s=>(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const chat=document.getElementById("chat");
+function bubble(who,txt){const b=document.createElement("div");b.className="msg "+who;b.innerHTML=esc(txt)+'<span class="t">'+nowt()+'</span>';chat.appendChild(b);chat.scrollTop=chat.scrollHeight;return b}
+function alertBubble(label,resumo){const a=document.createElement("div");a.className="alert";a.innerHTML="🔔 "+esc(label)+(resumo?' · “'+esc(resumo)+'”':"");chat.appendChild(a);chat.scrollTop=chat.scrollHeight}
+function typing(){const t=document.createElement("div");t.className="typing";t.textContent="digitando...";chat.appendChild(t);chat.scrollTop=chat.scrollHeight;return t}
+const goBtn=document.getElementById("go"),urlEl=document.getElementById("url"),errEl=document.getElementById("err");
+async function ingest(){
+  const u=urlEl.value.trim(); if(!u){urlEl.focus();return}
+  errEl.style.display="none"; goBtn.disabled=true; goBtn.textContent="Lendo...";
+  try{
+    const r=await fetch(API,{method:"POST",headers:H(),body:JSON.stringify({action:"ingest",url:u})});
+    const d=await r.json();
+    if(d.error){errEl.textContent=d.error;errEl.style.display="block";goBtn.disabled=false;goBtn.textContent="Ativar agente";return}
+    profile=d.profile; link=u; showCard(profile); startChat(profile);
+  }catch(e){errEl.textContent="Erro ao ler o anúncio. Tenta de novo.";errEl.style.display="block";goBtn.disabled=false;goBtn.textContent="Ativar agente";}
+}
+function showCard(p){
+  document.getElementById("cimg").src=p.foto||""; document.getElementById("ctit").textContent=p.titulo||"Seu imóvel";
+  const meta=[]; if(p.hospedes)meta.push(p.hospedes+" hóspedes"); if(p.quartos)meta.push(p.quartos+" quartos"); if(p.nota)meta.push("★ "+p.nota); if(p.bairro)meta.push(p.bairro);
+  document.getElementById("cmeta").textContent=meta.join(" · ");
+  const tg=document.getElementById("ctags"); tg.innerHTML=""; (p.disponiveis||[]).slice(0,8).forEach(a=>{const s=document.createElement("span");s.className="tag";s.textContent=a;tg.appendChild(s)});
+  document.getElementById("card").style.display="block";
+}
+function startChat(p){
+  document.getElementById("stage2").style.display="flex";
+  document.getElementById("sub").textContent="online · conhece o seu imóvel"; goBtn.textContent="Pronto ✓";
+  const hi="Oi! Sou o atendente do "+(p.titulo||"seu imóvel")+". Pode perguntar o que quiser, como se fosse um hóspede 😊 (ex.: tem estacionamento? a que horas é o check-in? dica de praia tranquila?)";
+  bubble("bot",hi); history.push({role:"assistant",content:hi}); document.getElementById("msg").focus();
+}
+const sendBtn=document.getElementById("send"),msgEl=document.getElementById("msg");
+async function send(){
+  const t=msgEl.value.trim(); if(!t||!profile)return;
+  msgEl.value=""; bubble("me",t); history.push({role:"user",content:t});
+  const ty=typing(); sendBtn.disabled=true;
+  try{
+    const r=await fetch(API,{method:"POST",headers:H(),body:JSON.stringify({action:"chat",profile,history,message:t})});
+    const d=await r.json(); ty.remove();
+    bubble("bot",d.reply||"..."); history.push({role:"assistant",content:d.reply||""});
+    if(d.alert)alertBubble(d.alert.label,d.alert.resumo);
+  }catch(e){ty.remove();bubble("bot","Opa, falhou aqui. Tenta de novo?");}
+  finally{sendBtn.disabled=false;msgEl.focus();}
+}
+goBtn.onclick=ingest; urlEl.addEventListener("keydown",e=>{if(e.key==="Enter")ingest()});
+sendBtn.onclick=send; msgEl.addEventListener("keydown",e=>{if(e.key==="Enter")send()});
+const lead=document.getElementById("lead");
+document.getElementById("ctaBtn").onclick=()=>{lead.style.display=lead.style.display==="block"?"none":"block"};
+document.getElementById("lsend").onclick=async()=>{
+  const n=document.getElementById("lnome").value.trim(),te=document.getElementById("ltel").value.trim(); if(!n||!te)return;
+  try{await fetch(API,{method:"POST",headers:H(),body:JSON.stringify({action:"lead",nome:n,telefone:te,link,titulo:profile&&profile.titulo})});
+    document.getElementById("lok").style.display="block";
+    document.getElementById("lnome").style.display="none";document.getElementById("ltel").style.display="none";document.getElementById("lsend").style.display="none";
+  }catch(e){}
+};
+</script></body></html>
