@@ -59,10 +59,12 @@ body{font-family:Inter,system-ui,sans-serif;color:var(--ocean);background:#EAF7F
 <body><div class="wrap">
 <div class="top"><div class="ava">SA</div><div><b>Agente Stay Arraial</b><span id="sub">online · cole seu anúncio pra começar</span></div></div>
 <div class="intro" id="intro">
+<div id="pitch">
 <h2>Veja o agente responder sobre o SEU imóvel</h2>
 <p>Cole o link do seu anúncio (Airbnb ou Booking). O agente lê o anúncio em segundos e passa a responder como se fosse você — e avisa o anfitrião quando precisa de ação.</p>
 <div class="linkrow"><input id="url" type="url" placeholder="https://www.airbnb.com.br/rooms/..." autocomplete="off"/><button class="btn" id="go">Ativar agente</button></div>
 <div class="err" id="err"></div><div class="ex">Funciona com Airbnb e Booking. Nada é enviado por WhatsApp — é só um teste.</div>
+</div>
 <div class="card" id="card"><img id="cimg" alt=""/><div class="cb"><h3 id="ctit"></h3><div class="meta" id="cmeta"></div><div class="tags" id="ctags"></div></div></div>
 </div>
 <div class="stage2" id="stage2"><div class="chat" id="chat"></div>
@@ -78,7 +80,7 @@ const H=()=>({apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application
 const nowt=()=>{const d=new Date();return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)};
 const esc=s=>(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 const chat=document.getElementById("chat");
-function bubble(who,txt){const b=document.createElement("div");b.className="msg "+who;b.innerHTML=esc(txt)+'<span class="t">'+nowt()+'</span>';chat.appendChild(b);chat.scrollTop=chat.scrollHeight;return b}
+function bubble(who,txt){const b=document.createElement("div");b.className="msg "+who;b.innerHTML=esc(txt).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")+'<span class="t">'+nowt()+'</span>';chat.appendChild(b);chat.scrollTop=chat.scrollHeight;return b}
 function alertBubble(label,resumo){const a=document.createElement("div");a.className="alert";a.innerHTML="🔔 "+esc(label)+(resumo?' · “'+esc(resumo)+'”':"");chat.appendChild(a);chat.scrollTop=chat.scrollHeight}
 function typing(){const t=document.createElement("div");t.className="typing";t.textContent="digitando...";chat.appendChild(t);chat.scrollTop=chat.scrollHeight;return t}
 const goBtn=document.getElementById("go"),urlEl=document.getElementById("url"),errEl=document.getElementById("err");
@@ -101,6 +103,7 @@ function showCard(p){
 }
 function startChat(p){
   document.getElementById("stage2").style.display="flex";
+  document.getElementById("pitch").style.display="none";
   document.getElementById("sub").textContent="online · conhece o seu imóvel"; goBtn.textContent="Pronto ✓";
   const hi="Oi! Sou o atendente do "+(p.titulo||"seu imóvel")+". Pode perguntar o que quiser, como se fosse um hóspede 😊 (ex.: tem estacionamento? a que horas é o check-in? dica de praia tranquila?)";
   bubble("bot",hi); history.push({role:"assistant",content:hi}); document.getElementById("msg").focus();
