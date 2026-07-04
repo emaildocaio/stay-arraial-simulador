@@ -111,7 +111,8 @@ async function ingest(){
 }
 function showCard(p){
   document.getElementById("cimg").src=p.foto||""; document.getElementById("ctit").textContent=p.titulo||"Seu imóvel";
-  const local=p.bairro||p.cidade||p.localizacao||"";
+  const lp=[]; if(p.cidade)lp.push(p.cidade); if(p.estado&&p.estado!==p.cidade)lp.push(p.estado);
+  const local=lp.join(", ")||p.localizacao||p.bairro||"";
   const meta=[]; if(p.hospedes)meta.push(p.hospedes+" hóspedes"); if(p.quartos)meta.push(p.quartos+" quartos"); if(p.nota)meta.push("★ "+p.nota); if(local)meta.push(local);
   document.getElementById("cmeta").textContent=meta.join(" · ");
   const tg=document.getElementById("ctags"); tg.innerHTML=""; (p.disponiveis||[]).slice(0,8).forEach(a=>{const s=document.createElement("span");s.className="tag";s.textContent=a;tg.appendChild(s)});
